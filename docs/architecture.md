@@ -7,8 +7,8 @@ and on Node.
 ```
 worker.js     routes, response headers, static files
 lib/          game rules, answer matching, distance check, validation, storage,
-              sample hunt, clue templates
-public/       browser code: player, studio, map, importer, geolocation
+              visitor limits, admin, sample hunt, clue templates
+public/       browser code: player, studio, admin, map, importer, geolocation
 scripts/      build, Node server, SQLite adapter
 test/         node:test suites
 ```
@@ -52,16 +52,45 @@ can be faked, so this paces the game and is not evidence of presence.
 ## Storage
 
 Each database call commits on its own, so changes that matter are single
-statements guarded by a revision number.
+statements guarded by a revision number or a condition.
 
-- `hunts` holds drafts, the hashed organizer key and the live version number.
-- `versions` holds fixed copies. Going live adds one, and a game keeps the
-  version it started with.
-- `runs` holds games: name, hashed token and state. Practice games are deleted
-  after seven days.
+| Tables | Contents | Kept |
+| --- | --- | --- |
+| `hunts` | Drafts, the hashed organizer key, the live version number | Live hunts stay. Drafts go after 30 days without changes, empty ones after 2 |
+| `versions` | Fixed copies. Going live adds one, and a game keeps the version it started with | While live or in use, up to 96 KB per hunt. Beyond that the oldest copy goes, with its games |
+| `runs` | Games: name, hashed token and state | 30 days without play, 2 if the first clue was never solved, 1 for practice |
+| `reports`, `hidden` | Reports from players, and hunts the admin has hidden | With the hunt. Reporters' addresses go after 7 days |
+| `limits`, `visitors`, `events` | Counts and activity by network address, with a fixed number of rows | 7 days or less |
+| `rules` | Blocked and trusted addresses | Until they end or are removed |
+| `usage` | Daily totals without addresses | 90 days |
+| `admin_devices`, `admin_sessions` | Approved device codes and hashed session tokens | 10 minutes, 12 hours |
 
-Limits: 30 stops per hunt, 40 new hunts an hour, 400 hunts in total, 600 new
-games an hour, and 2,000 games per hunt.
+Clean-up runs at most once an hour, during a normal request.
+
+## Limits
+
+One query at the start of each API request reads the site mode and any rule for
+the visitor's address. IPv6 visitors are counted by /64 network.
+
+| For each visitor | Limit |
+| --- | --- |
+| API requests | 300 a minute |
+| New hunts | 5 an hour, 10 a day |
+| Games | 60 an hour, 300 a day |
+| Going live | 40 a day |
+| Reports | 5 a day |
+| Wrong hunt codes | 40 in ten minutes |
+| Admin password attempts | 10 in 15 minutes |
+
+For the whole site: 100 new hunts an hour and 1,000 in total, 3,000 new games an
+hour and 3,000 per hunt. A hunt holds up to 30 stops and 32 KB.
+
+The storage allowance is 14 MB on Docklets, below its 20 MB database limit, or
+`MAX_STORAGE_MB` elsewhere. New and longer hunts stop at 70% of it, new games at
+100%, and activity records at 115%. The rest is kept for saved progress and
+admin logins.
+
+A hunt with 3,000 games gives up ones that were started and never played.
 
 ## Map
 

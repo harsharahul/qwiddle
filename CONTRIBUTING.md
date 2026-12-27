@@ -8,6 +8,8 @@ keep it that way are very welcome.
 - **The server owns the rules.** Answers, stop names, later stops and unsolved
   locations never reach a player's browser early. New endpoints get a test that
   asserts this.
+- **Assume strangers.** Every route is public. Check per-visitor limits before
+  writing anything, bound what can be stored, and add a test for abuse.
 - **Location runs the game and proves nothing.** Browsers can report any
   position. Text and features must not suggest otherwise.
 - **The map is replaceable.** Only `public/map.js` knows the map library, and

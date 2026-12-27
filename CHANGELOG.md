@@ -5,6 +5,30 @@ All notable changes to Qwiddle are documented here, following
 
 ## [Unreleased]
 
+### Added
+- Admin dashboard with usage, visitor addresses, reported hunts and recent
+  activity. Hide, restore or delete hunts, block or trust addresses, pause new
+  hunts, or lock the site. See [docs/admin.md](docs/admin.md).
+- Admin login by owner-approved device and generated password, with no default
+  password.
+- "Report this hunt" for players, and a privacy and safety page.
+- `PROXY_ADDRESS_HEADER` and `MAX_STORAGE_MB` settings for self-hosting.
+
+### Changed
+- Unused data expires: drafts after 30 days without changes, empty drafts after
+  2, games after 30 days without play, and practice games after 1.
+- A hunt holds up to 32 KB of text.
+
+### Security
+- Limits apply per visitor network address, are checked before anything is
+  stored, and leave room so saved progress keeps working when storage is low.
+- Requests from other sites are refused, and the content security policy names
+  the exact map library files.
+- The Node server removes trusted headers from visitors' requests and cuts off
+  stalled connections.
+- Control characters and text direction overrides are removed from hunt text and
+  names.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added
