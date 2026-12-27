@@ -22,7 +22,7 @@ export async function showStudio({ root, config, onLeave, isCurrent }, id, linkK
   }
   const key = store.get('key:' + id) || '';
   const call = (path, options = {}) => api('studio/' + id + path, { ...options, headers: { 'x-hunt-key': key } });
-  let { draft, rev, review, liveVersion } = await call('');
+  let { draft, rev, review, liveVersion, hidden } = await call('');
   if (!isCurrent()) return;
   remember();
 
@@ -259,7 +259,7 @@ export async function showStudio({ root, config, onLeave, isCurrent }, id, linkK
   function renderLive() {
     const live = liveVersion !== null;
     const status = h('div', { role: 'status' });
-    const goLive = h('button', { type: 'button', class: 'btn primary', disabled: review.problems.length > 0 || liveVersion === rev, onclick: async () => {
+    const goLive = h('button', { type: 'button', class: 'btn primary', disabled: hidden || review.problems.length > 0 || liveVersion === rev, onclick: async () => {
       goLive.disabled = true;
       if (!await save()) { goLive.disabled = false; return; }
       try {
@@ -296,14 +296,17 @@ export async function showStudio({ root, config, onLeave, isCurrent }, id, linkK
       } catch (error) { status.replaceChildren(h('p', { class: 'feedback bad' }, error.message)); }
     });
     liveBox.replaceChildren(h('section', { class: 'block' }, h('h2', {}, 'Go live'),
+      hidden && h('p', { class: 'feedback bad' }, 'The site owner has hidden this hunt. Players cannot open it and it cannot go live.'),
       review.problems.length > 0 && h('div', {}, h('p', {}, 'Finish these first:'), h('ul', { class: 'checks' }, review.problems.map((p) => h('li', {}, p)))),
       review.notes.length > 0 && h('div', {}, h('p', {}, 'Worth a look:'), h('ul', { class: 'checks soft' }, review.notes.map((p) => h('li', {}, p)))),
       h('div', { class: 'actions' }, goLive, rehearse), status,
+      h('p', { class: 'help' }, 'Anyone with the code can read a live hunt’s clues. Choose public places, and never someone’s home.'),
       h('p', { class: 'help' }, 'Rehearse plays your draft with a pretend location. People already playing keep the version they started with.'),
       live && copyField('Player link', siteUrl('#/play/' + id), 'Or share the code ' + id + '.'),
       live && h('div', {}, h('button', { type: 'button', class: 'btn small', onclick: loadPlayers }, 'Show player progress'), players)),
     h('section', { class: 'block' }, h('h2', {}, 'Keep your organizer link'),
-      copyField('Organizer link', siteUrl('#/studio/' + id + '/' + key), 'This is the only way back in from another device, and it cannot be recovered. Anyone who has it can edit or delete the hunt.'), erase));
+      copyField('Organizer link', siteUrl('#/studio/' + id + '/' + key), 'This is the only way back in from another device, and it cannot be recovered. Anyone who has it can edit or delete the hunt.'),
+      h('p', { class: 'help' }, 'Hunts that never go live are deleted after 30 days without changes, and empty ones after 2 days.'), erase));
   }
 
   function drawMap() {

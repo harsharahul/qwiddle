@@ -22,7 +22,7 @@ LABEL org.opencontainers.image.title="Qwiddle" \
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4173 DB_PATH=/data/qwiddle.db
 WORKDIR /app
 COPY package.json LICENSE THIRD-PARTY-NOTICES.md ./
-COPY scripts/server.mjs scripts/local-db.mjs scripts/
+COPY scripts/server.mjs scripts/local-db.mjs scripts/approve-admin.mjs scripts/
 COPY --from=build /app/dist dist
 RUN mkdir /data && chown node:node /data
 USER node
