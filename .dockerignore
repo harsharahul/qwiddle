@@ -1,0 +1,9 @@
+*
+!package.json
+!app.json
+!worker.js
+!LICENSE
+!THIRD-PARTY-NOTICES.md
+!lib
+!public
+!scripts
