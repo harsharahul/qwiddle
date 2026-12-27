@@ -18,6 +18,8 @@ All notable changes to Qwiddle are documented here, following
 - Unused data expires: drafts after 30 days without changes, empty drafts after
   2, games after 30 days without play, and practice games after 1.
 - A hunt holds up to 32 KB of text.
+- Scripts and styles are served under a version, so updates reach returning
+  visitors on their next page load.
 
 ### Security
 - Limits apply per visitor network address, are checked before anything is

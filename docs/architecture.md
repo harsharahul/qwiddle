@@ -21,6 +21,10 @@ exports a string. The wrapper is a raw template literal, so client files cannot
 contain backticks or `${`; the build stops if one does. It also stops if the
 result would pass the worker limits of 50 files and 1 MiB.
 
+The build also hashes the client files into a version. The page is fetched fresh
+on every visit and loads its scripts and styles from a folder with that name, so
+a release reaches everyone on their next page load and versions never mix.
+
 ## Game states
 
 Each stop moves through three states, and the server alone advances them.

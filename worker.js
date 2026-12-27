@@ -20,15 +20,23 @@ import locateJs from './assets/locate.js.js';
 import aboutJs from './assets/about.js.js';
 import adminJs from './assets/admin.js.js';
 import pagesCss from './assets/pages.css.js';
+import version from './assets/version.js';
 
+const HTML = 'text/html; charset=utf-8';
+const CSS = 'text/css; charset=utf-8';
 const JS = 'text/javascript; charset=utf-8';
+const pages = { '/': [indexHtml, HTML], '/index.html': [indexHtml, HTML] };
+// Client files sit in a folder named after their contents. Browsers can keep
+// them for good, and a new release is picked up on the next page load.
+const assets = {
+  'app.css': [appCss, CSS], 'pages.css': [pagesCss, CSS],
+  'app.js': [appJs, JS], 'ui.js': [uiJs, JS], 'play.js': [playJs, JS], 'studio.js': [studioJs, JS],
+  'map.js': [mapJs, JS], 'style.js': [styleJs, JS], 'import.js': [importJs, JS], 'locate.js': [locateJs, JS],
+  'about.js': [aboutJs, JS], 'admin.js': [adminJs, JS],
+};
 const files = {
-  '/': [indexHtml, 'text/html; charset=utf-8'],
-  '/index.html': [indexHtml, 'text/html; charset=utf-8'],
-  '/app.css': [appCss, 'text/css; charset=utf-8'],
-  '/app.js': [appJs, JS], '/ui.js': [uiJs, JS], '/play.js': [playJs, JS], '/studio.js': [studioJs, JS],
-  '/map.js': [mapJs, JS], '/style.js': [styleJs, JS], '/import.js': [importJs, JS], '/locate.js': [locateJs, JS],
-  '/about.js': [aboutJs, JS], '/admin.js': [adminJs, JS], '/pages.css': [pagesCss, 'text/css; charset=utf-8'],
+  ...Object.fromEntries(Object.entries(pages).map(([path, file]) => [path, [...file, 'no-cache']])),
+  ...Object.fromEntries(Object.entries(assets).map(([name, file]) => ['/' + version + '/' + name, [...file, 'public, max-age=31536000, immutable']])),
 };
 // Must match the address in public/map.js. Naming the exact files keeps the
 // rest of the package host out of the policy.
@@ -227,8 +235,8 @@ export default {
     try {
       if (path.startsWith('/api/')) return await api(request, env, path);
       const file = files[path];
-      if (!file || !['GET', 'HEAD'].includes(request.method)) return new Response('Not found', { status: 404, headers: securityHeaders(env) });
-      return new Response(file[0], { headers: { ...securityHeaders(env), 'content-type': file[1], 'cache-control': 'no-cache' } });
+      if (!file || !['GET', 'HEAD'].includes(request.method)) return new Response('Not found', { status: 404, headers: { ...securityHeaders(env), 'cache-control': 'no-store' } });
+      return new Response(file[0], { headers: { ...securityHeaders(env), 'content-type': file[1], 'cache-control': file[2] } });
     } catch (error) {
       if (error instanceof HttpError) {
         const { retryAfter, ...extra } = error.extra || {};

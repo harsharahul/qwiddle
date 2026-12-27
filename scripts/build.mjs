@@ -1,10 +1,17 @@
 // Produces dist/, the exact set of files a Docklets worker needs. Client files
 // become string modules because a worker can only load JavaScript modules.
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 const root = new URL('../', import.meta.url);
 const MAP_KEYS = ['MAP_STYLE_URL', 'MAP_TILES_URL', 'MAP_GLYPHS_URL', 'MAP_ATTRIBUTION'];
+
+// Names a release after the contents of its client files, whatever their order.
+export function versionOf(files) {
+  const sorted = [...files].sort(([a], [b]) => (a < b ? -1 : 1));
+  return createHash('sha256').update(JSON.stringify(sorted)).digest('hex').slice(0, 12);
+}
 
 export async function build() {
   try { process.loadEnvFile(new URL('.env', root)); } catch { /* .env is optional */ }
@@ -13,8 +20,12 @@ export async function build() {
   await mkdir(new URL('assets/', dist), { recursive: true });
   await cp(new URL('worker.js', root), new URL('worker.js', dist));
   await cp(new URL('lib/', root), new URL('lib/', dist), { recursive: true });
-  for (const name of await readdir(new URL('public/', root))) {
-    const source = await readFile(new URL('public/' + name, root), 'utf8');
+  const files = [];
+  for (const name of await readdir(new URL('public/', root))) files.push([name, await readFile(new URL('public/' + name, root), 'utf8')]);
+  const version = versionOf(files);
+  await writeFile(new URL('assets/version.js', dist), "export default '" + version + "';\n");
+  for (const [name, text] of files) {
+    const source = name === 'index.html' ? text.replaceAll('{{version}}', version) : text;
     if (source.includes('`') || source.includes('${')) throw new Error(name + ': client files cannot contain backticks or template placeholders.');
     await writeFile(new URL('assets/' + name + '.js', dist), 'export default String.raw`' + source + '`;\n');
   }
