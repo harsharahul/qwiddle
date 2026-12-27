@@ -5,6 +5,8 @@ All notable changes to Qwiddle are documented here, following
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
 ### Added
 - Admin dashboard with usage, visitor addresses, reported hunts and recent
   activity. Hide, restore or delete hunts, block or trust addresses, pause new
