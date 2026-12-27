@@ -2,6 +2,7 @@ import { h, api, store, announce } from './ui.js';
 import { createMap } from './map.js';
 import { showPlay } from './play.js';
 import { showStudio } from './studio.js';
+import { showAbout } from './about.js';
 
 // AGPL-3.0 asks sites to offer visitors the source they run. If you host a
 // modified version, point this at your own repository.
@@ -23,7 +24,10 @@ async function route() {
   const [, page, id, key] = location.hash.split('/');
   root.replaceChildren(h('p', { class: 'boot' }, 'Loading the map\u2026'));
   try {
-    config ??= await api('config');
+    // These two work even while the site is closed.
+    if (page === 'about') return showAbout(root);
+    if (page === 'admin') return await (await import('./admin.js')).showAdmin({ root, isCurrent: () => turn === visit, onLeave: (fn) => { leave = fn; } });
+    config = await api('config');
     if (turn !== visit) return;
     const code = (id || '').toUpperCase();
     const context = { root, config, sheetPadding, isCurrent: () => turn === visit, onLeave: (fn) => { leave = fn; } };
@@ -35,13 +39,13 @@ async function route() {
     console.error(error);
     document.title = 'Problem loading, Qwiddle';
     root.replaceChildren(h('main', { class: 'message' },
-      h('h1', { tabindex: '-1' }, 'This page did not open'), h('p', {}, error.message),
+      h('h1', { tabindex: '-1' }, error.status === 503 ? 'Closed for now' : 'This page did not open'), h('p', {}, error.message),
       h('div', { class: 'actions' }, h('button', { class: 'btn primary', onclick: route }, 'Try again'), h('a', { class: 'btn', href: '#/' }, 'Go home'))));
     announce(error.message);
   }
 }
 
-async function showHome({ onLeave, isCurrent }) {
+async function showHome({ config, onLeave, isCurrent }) {
   document.title = 'Qwiddle treasure hunts';
   const mapEl = h('div', { class: 'map' });
   const problem = h('p', { class: 'feedback bad', hidden: true });
@@ -80,10 +84,10 @@ async function showHome({ onLeave, isCurrent }) {
       h('a', { class: 'btn', href: '#/play/' + config.sampleId }, 'Play on location')),
     h('section', {}, h('h2', {}, 'Make your own'),
       mine.length > 0 && h('ul', { class: 'links' }, mine.map((m) => h('li', {}, h('a', { href: '#/studio/' + m.id }, m.title || 'Untitled hunt'), ' ', h('span', { class: 'help' }, m.id)))),
-      h('div', { class: 'actions' },
+      config.newHunts ? h('div', { class: 'actions' },
         h('button', { class: 'btn', onclick: create('blank') }, 'Start a blank hunt'),
-        h('button', { class: 'btn', onclick: create('sample') }, 'Copy the South Bay draft'))),
-    h('p', { class: 'help' }, 'Free software under AGPL-3.0. ', h('a', { href: SOURCE }, 'Get the source code')));
+        h('button', { class: 'btn', onclick: create('sample') }, 'Copy the South Bay draft')) : h('p', {}, 'New hunts are paused for now. Existing hunts still work.')),
+    h('p', { class: 'help' }, h('a', { href: '#/about' }, 'Privacy and safety'), '. Free software under AGPL-3.0: ', h('a', { href: SOURCE }, 'get the source code'), '.'));
   root.replaceChildren(mapEl, sheet);
   const center = { lat: 37.333, lng: -121.89 };
   const map = await createMap(mapEl, config.map, { center, padding: sheetPadding(sheet) });

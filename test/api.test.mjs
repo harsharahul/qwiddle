@@ -3,21 +3,11 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { build } from '../scripts/build.mjs';
 import { openDatabase } from '../scripts/local-db.mjs';
+import { client, keyed, tokened, worker } from './helpers.mjs';
 import { createHuntServer } from '../scripts/server.mjs';
-import { LIMITS } from '../lib/store.js';
 
-await build();
-const { default: worker } = await import('../dist/worker.js');
-const client = (DB) => async (method, path, body, headers = {}) => {
-  const reply = await worker.fetch(new Request('http://local/api/' + path, {
-    method, headers, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }), { DB });
-  return { status: reply.status, data: await reply.json() };
-};
 const fresh = () => client(openDatabase(':memory:'));
-const keyed = (key) => ({ 'x-hunt-key': key });
-const tokened = (token) => ({ 'x-run-token': token });
 
 async function liveCopy(call) {
   const { data: { id, key } } = await call('POST', 'hunts', { from: 'sample' });
@@ -115,7 +105,7 @@ test('a double-tapped answer counts once', async () => {
   assert.ok(replies.every((r) => r.status === 200 && r.data.view.phase === 'travel'));
 });
 
-test('bad input gets a clear refusal, and creation is capped', async () => {
+test('bad input gets a clear refusal', async () => {
   const call = fresh();
   assert.equal((await call('POST', 'hunts', 'not json')).status, 400);
   assert.equal((await call('POST', 'hunts', '{"a":"' + 'x'.repeat(50000) + '"}')).status, 413);
@@ -124,10 +114,6 @@ test('bad input gets a clear refusal, and creation is capped', async () => {
   const { data: run } = await call('POST', 'runs', { hunt: 'SOUTHBAY' });
   assert.equal((await call('POST', 'run/answer', { step: run.view.step, answer: 7 }, tokened(run.token))).status, 400);
   assert.equal((await call('POST', 'run/arrive', { step: run.view.step }, tokened(run.token))).data.result.outcome, 'moved-on');
-  // The seeded sample hunt counts towards the hourly total too.
-  let last;
-  for (let i = 0; i < LIMITS.huntsPerHour; i++) last = await call('POST', 'hunts', { from: 'blank' });
-  assert.equal(last.status, 429);
 });
 
 test('deleting a hunt removes its games', async () => {
@@ -142,7 +128,7 @@ test('deleting a hunt removes its games', async () => {
 test('pages are served with a content security policy', async () => {
   const reply = await worker.fetch(new Request('http://local/'), { DB: null });
   assert.equal(reply.status, 200);
-  assert.match(reply.headers.get('content-security-policy'), /object-src 'none'/);
+  assert.match(reply.headers.get('content-security-policy'), /default-src 'none'/);
   assert.match(reply.headers.get('permissions-policy'), /geolocation=\(self\)/);
 });
 
@@ -154,7 +140,7 @@ test('the Node server mounts the worker, redirects the root and caps request siz
     assert.equal((await fetch(base + '/', { redirect: 'manual' })).headers.get('location'), '/hunt/');
     assert.deepEqual(await (await fetch(base + '/hunt/api/health')).json(), { ok: true });
     assert.equal((await fetch(base + '/hunt/api/hunts/southbay')).status, 200);
-    const oversized = await fetch(base + '/hunt/api/hunts', { method: 'POST', body: 'x'.repeat(300 * 1024) }).then((r) => r.status, () => 413);
+    const oversized = await fetch(base + '/hunt/api/hunts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: 'x'.repeat(300 * 1024) }).then((r) => r.status, () => 413);
     assert.equal(oversized, 413);
   } finally { server.close(); server.closeAllConnections(); }
 });

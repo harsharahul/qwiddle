@@ -1,6 +1,7 @@
 import { h, api, store, announce } from './ui.js';
 import { createMap, token } from './map.js';
 import { locate, locationMessage } from './locate.js';
+import { reportBox } from './about.js';
 
 const minutes = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
 
@@ -99,6 +100,7 @@ export async function showPlay({ root, config, sheetPadding, onLeave, isCurrent 
       h('h1', { tabindex: '-1' }, hunt.title),
       hunt.intro && h('p', {}, hunt.intro),
       h('p', {}, hunt.total === 1 ? 'One stop.' : hunt.total + ' stops, unlocked one at a time.'),
+      !practice && code !== config.sampleId && h('p', { class: 'note' }, 'Someone else wrote this hunt and this site has not checked it. Stay on public ground, and leave if a place feels unsafe.'),
       practice && h('p', { class: 'note' }, 'Practice lets you pretend to be at each stop, so you can run through the hunt from home.'),
       h('form', { onsubmit: async (e) => {
         e.preventDefault();
@@ -118,8 +120,9 @@ export async function showPlay({ root, config, sheetPadding, onLeave, isCurrent 
         }
       } },
         h('label', { for: 'nickname', class: 'label' }, 'Your name or team'), name,
-        h('p', { class: 'help' }, 'The organizer sees this name and how far you got. Positions are checked and then thrown away.'),
+        h('p', { class: 'help' }, 'The organizer sees this name and how far you got, so do not use your full name. Positions are checked and then thrown away. ', h('a', { href: '#/about' }, 'Privacy and safety')),
         problem, start),
+      !practice && reportBox(code),
     ], { focus: false });
   }
 
@@ -244,7 +247,7 @@ export async function showPlay({ root, config, sheetPadding, onLeave, isCurrent 
     const found = view.completed.length > 0 && h('details', { class: 'found' }, h('summary', {}, 'Stops you have completed'),
       h('ol', {}, view.completed.map((c) => h('li', {}, h('strong', {}, c.name), c.success && h('p', {}, c.success)))));
     const again = h('button', { type: 'button', class: 'btn', onclick: () => { forget(); location.reload(); } }, view.phase === 'done' ? 'Play again from the start' : 'Restart from the first clue');
-    const footer = h('details', { class: 'found' }, h('summary', {}, 'Game options'), h('p', { class: 'help' }, 'Restarting begins a new game for ' + view.nickname + '. This one cannot be reopened.'), again);
+    const footer = h('details', { class: 'found' }, h('summary', {}, 'Game options'), h('p', { class: 'help' }, 'Restarting begins a new game for ' + view.nickname + '. This one cannot be reopened.'), again, !practice && reportBox(code));
     const head = [practice && h('p', { class: 'practice' }, 'Practice game'), trail(), banner];
     const title = (text) => h('h1', { tabindex: '-1' }, text);
     const stop = 'Stop ' + (view.index + 1);

@@ -36,6 +36,8 @@ to play the sample hunt from your desk.
   appear after two misses.
 - **Helpful location checks.** Blocked, missing, slow and rough positions each
   explain how to recover.
+- **Admin dashboard.** See usage and visitors, act on reported hunts, block
+  addresses, pause new hunts or lock the site.
 - **No map key needed.** An original map style on free OpenFreeMap tiles, with
   settings to use another provider.
 - **No dependencies.** Plain JavaScript and SQLite.
@@ -61,7 +63,7 @@ npm run dev
 
 Both serve http://localhost:4173/hunt/. Browsers share location only on `https`
 pages and on `localhost`, so put a TLS proxy in front before players join from
-their phones.
+their phones, and set `PROXY_ADDRESS_HEADER` so limits apply to each visitor.
 
 To host it on [Docklets](https://docklets.dev), run `npm run build` and publish
 the contents of `dist/` as one docklet.
@@ -76,6 +78,8 @@ environment variables. All are optional.
 | `MAP_STYLE_URL` | A complete hosted MapLibre style, such as a MapTiler style URL with its key |
 | `MAP_TILES_URL`, `MAP_GLYPHS_URL`, `MAP_ATTRIBUTION` | Other tiles and fonts for the built-in style |
 | `HOST`, `PORT` | Listening address. The default is `127.0.0.1:4173` from source |
+| `PROXY_ADDRESS_HEADER` | Behind a reverse proxy, the header it overwrites with the visitor's address, such as `X-Real-IP` |
+| `MAX_STORAGE_MB` | New hunts and games stop at this database size. The default is 500, or 14 on Docklets |
 | `DB_PATH` | SQLite file. The default is `data/local.db` from source and `/data/qwiddle.db` in the container |
 
 A browser map key is visible to visitors, so restrict it by origin with the
@@ -98,8 +102,13 @@ Terms checked December 2026. Read the current ones before a launch.
 - **Save the organizer link.** Hunts have no accounts, so that link is the only
   way back in from another device, and it cannot be recovered.
 - **Progress stays with the browser** that started the game.
-- **Anyone who can open the site can create a hunt**, within site-wide limits.
-  Put an authenticating proxy in front to restrict that.
+- **Anyone who can open the site can create a hunt**, within limits for each
+  visitor. Use the [admin dashboard](docs/admin.md) to remove hunts, pause new
+  ones or lock the site.
+- **Unused data expires.** Drafts go after 30 days without changes, and games
+  after 30 days without play.
+- **Network addresses are kept for 7 days** to stop abuse. The site's privacy
+  page explains this to players.
 - **Online only.** The map library, fonts and tiles load from other hosts.
 
 ## Sample hunt
@@ -113,6 +122,7 @@ and the sample accepts both names.
 ## Documentation
 
 - [Architecture](docs/architecture.md): game states, matching rules, storage, limits
+- [Admin dashboard](docs/admin.md): first login, moderation, locking down
 - [Security](SECURITY.md): what is protected, what is not, how to report
 - [Contributing](CONTRIBUTING.md), [changelog](CHANGELOG.md),
   [references](REFERENCES.md), [third-party notices](THIRD-PARTY-NOTICES.md)

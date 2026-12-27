@@ -13,6 +13,7 @@
     "dev": "npm run -s build && npm start",
     "start": "node scripts/server.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node --test test/*.test.mjs"
+    "approve-admin": "node scripts/approve-admin.mjs",
+    "test": "npm run -s build && node --test test/*.test.mjs"
   }
 }
