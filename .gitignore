@@ -1,0 +1,15 @@
+node_modules/
+dist/
+data/
+.env
+.env.*
+!.env.example
+.playwright-mcp/
+.DS_Store
+
+# Local notes
+HANDOFF.md
+PLAN.md
+requirements.md
+*.local.md
+.claude/

@@ -1,0 +1,18 @@
+{
+  "name": "qwiddle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A self-hostable treasure hunt website: solve a clue, walk to the spot, unlock the next one.",
+  "license": "AGPL-3.0-only",
+  "author": "Harsha Rahul Boggaram",
+  "homepage": "https://qwiddle.docklets.dev/hunt/",
+  "repository": { "type": "git", "url": "git+https://github.com/harsharahul/qwiddle.git" },
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "dev": "npm run -s build && npm start",
+    "start": "node scripts/server.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}
